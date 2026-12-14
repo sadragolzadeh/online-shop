@@ -1,0 +1,45 @@
+@startuml
+object "admin:User" as admin {
+  id = "U1"
+  fullName = "Shop Admin"
+  role = ADMIN
+  active = true
+}
+object "category:Category" as category {
+  id = "C1"
+  name = "Electronics"
+  active = true
+}
+object "product:Product" as product {
+  id = "P1"
+  name = "Wireless Headphones"
+  stockQuantity = 12
+  active = true
+}
+object "cart:Cart" as cart {
+  userId = "U2"
+}
+object "cartItem:CartItem" as cartItem {
+  quantity = 2
+}
+object "order:Order" as order {
+  id = "O1"
+  userId = "U2"
+  status = PAID
+}
+object "orderItem:OrderItem" as orderItem {
+  productId = "P1"
+  productName = "Wireless Headphones"
+  quantity = 2
+}
+object "payment:Payment" as payment {
+  orderId = "O1"
+  status = SUCCESSFUL
+}
+category <-- product
+product <-- cartItem
+cart *-- cartItem
+product <-- orderItem
+order *-- orderItem
+order --> payment
+@enduml

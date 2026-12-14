@@ -1,0 +1,33 @@
+@startuml
+start
+:Customer opens cart;
+:Load customer's cart;
+if (Cart empty?) then (yes)
+  :Show empty-cart message;
+  stop
+else (no)
+  :Validate cart items and stock;
+endif
+:Customer selects shipping address;
+if (Address belongs to customer?) then (no)
+  :Show validation error;
+  stop
+else (yes)
+  :Create order snapshot;
+endif
+:Customer submits card number;
+:Validate card number;
+:PaymentService requests charge from PaymentGateway;
+if (Gateway approved and amount matches?) then (yes)
+  :Check transaction reference is unique;
+  :Mark payment successful;
+  :Mark order as paid;
+  :Decrease product stock;
+  :Show order confirmation;
+else (no)
+  :Mark payment failed;
+  :Keep order unpaid;
+  :Show payment failure;
+endif
+stop
+@enduml
