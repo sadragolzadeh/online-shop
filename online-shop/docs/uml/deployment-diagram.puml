@@ -1,0 +1,19 @@
+@startuml
+node "User Workstation" {
+  artifact "Online Shop CLI" as app
+  node "Java Runtime (JDK/JRE 17+)" as jvm {
+    component "Main" as main
+    component "CLI Layer" as cli
+    component "Service Layer" as services
+    component "Domain Model" as model
+    database "In-memory Maps / Lists" as memory
+    component "Simulated Payment Gateway" as gateway
+    main --> cli
+    cli --> services
+    services --> model
+    services --> memory
+    services --> gateway
+  }
+  app ..> jvm : runs on
+}
+@enduml

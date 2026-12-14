@@ -1,0 +1,20 @@
+@startuml
+skinparam componentStyle rectangle
+[Main / Composition Root] as Main
+[CLI Presentation] as CLI
+[Service Layer] as Services
+[Domain Model] as Model
+[Payment Gateway Port] as GatewayPort
+[Simulated Payment Adapter] as GatewayAdapter
+[Password Hasher Port] as HasherPort
+[PBKDF2 Password Hasher] as HasherAdapter
+
+Main --> CLI
+Main --> Services
+CLI --> Services
+Services --> Model
+Services --> GatewayPort
+GatewayAdapter -up-|> GatewayPort
+Services --> HasherPort
+HasherAdapter -up-|> HasherPort
+@enduml
