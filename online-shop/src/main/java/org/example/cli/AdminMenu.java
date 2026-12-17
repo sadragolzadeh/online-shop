@@ -3,7 +3,10 @@ package org.example.cli;
 import java.math.BigDecimal;
 import java.util.Arrays;
 import java.util.List;
+import java.util.function.Function;
+import org.example.model.entity.Order;
 import org.example.model.entity.Product;
+import org.example.model.entity.StockChange;
 import org.example.model.entity.User;
 import org.example.model.enums.OrderStatus;
 import org.example.model.exception.ValidationException;
@@ -16,6 +19,8 @@ import org.example.service.dto.ProductRequest;
 
 /** Admin panel: products, inventory and all orders. */
 public class AdminMenu extends Menu {
+
+    private static final String CLEAR_MARK = "-";
 
     private final EntityPrinter printer;
     private final AuthService authService;
@@ -42,11 +47,13 @@ public class AdminMenu extends Menu {
                 new MenuItem("Create product", this::createProduct),
                 new MenuItem("Edit product", this::editProduct),
                 new MenuItem("Deactivate product", this::deactivateProduct),
+                new MenuItem("Reactivate product", this::activateProduct),
                 new MenuItem("View product stock", this::showInventory),
                 new MenuItem("Change product stock", this::adjustStock),
                 new MenuItem("Stock change history", this::showStockHistory),
                 new MenuItem("View orders (filter by status)", this::listOrders),
-                new MenuItem("Order details", this::showOrderDetails)));
+                new MenuItem("Order details", this::showOrderDetails),
+                new MenuItem("Move order to its next status", this::advanceOrder)));
     }
 
     private User admin() {
@@ -63,7 +70,7 @@ public class AdminMenu extends Menu {
     private void createProduct() {
         User admin = admin();
         printer.printCategories(categoryService.getActiveCategories());
-        Product product = productService.createProduct(admin, readProductRequest(null));
+        Product product = productService.createProduct(admin, readNewProduct());
         io.printSuccess("Product with ID " + product.getId() + " created.");
     }
 
@@ -71,7 +78,7 @@ public class AdminMenu extends Menu {
         User admin = admin();
         Product current = productService.getProduct(io.readLine("Product ID"));
         printer.printCategories(categoryService.getActiveCategories());
-        productService.updateProduct(admin, current.getId(), readProductRequest(current));
+        productService.updateProduct(admin, current.getId(), readChangedProduct(current));
         io.printSuccess("Product updated.");
     }
 
@@ -79,6 +86,12 @@ public class AdminMenu extends Menu {
         User admin = admin();
         Product product = productService.deactivateProduct(admin, io.readLine("Product ID"));
         io.printSuccess("Product '" + product.getName() + "' was deactivated; previous orders are kept.");
+    }
+
+    private void activateProduct() {
+        User admin = admin();
+        Product product = productService.activateProduct(admin, io.readLine("Product ID"));
+        io.printSuccess("Product '" + product.getName() + "' is active again.");
     }
 
     private void showInventory() {
@@ -89,7 +102,7 @@ public class AdminMenu extends Menu {
         User admin = admin();
         String productId = io.readLine("Product ID");
         int amount = io.readInt("Change amount (positive = increase, negative = decrease)");
-        var change = inventoryService.adjustStock(admin, productId, amount);
+        StockChange change = inventoryService.adjustStock(admin, productId, amount);
         io.printSuccess("Stock changed from " + change.getPreviousQuantity() + " to " + change.getNewQuantity() + ".");
     }
 
@@ -100,19 +113,27 @@ public class AdminMenu extends Menu {
 
     private void listOrders() {
         User admin = admin();
+        printer.printOrders(orderService.getAllOrders(admin, readStatusFilter()));
+    }
+
+    /** Returns {@code null} when the admin does not want to filter. */
+    private OrderStatus readStatusFilter() {
         OrderStatus[] statuses = OrderStatus.values();
-        for (int i = 0; i < statuses.length; i++) {
-            io.println((i + 1) + ". " + statuses[i].getLabel());
-        }
+        io.printNumbered(Arrays.stream(statuses).map(OrderStatus::getLabel).toList());
         Integer choice = io.readOptional("Status number to filter by", Integer::parseInt);
-        OrderStatus status = null;
-        if (choice != null) {
-            if (choice < 1 || choice > statuses.length) {
-                throw new ValidationException("The selected status is invalid.");
-            }
-            status = statuses[choice - 1];
+        if (choice == null) {
+            return null;
         }
-        printer.printOrders(orderService.getAllOrders(admin, status));
+        if (choice < 1 || choice > statuses.length) {
+            throw new ValidationException("The selected status is invalid.");
+        }
+        return statuses[choice - 1];
+    }
+
+    private void advanceOrder() {
+        User admin = admin();
+        Order order = orderService.advanceOrder(admin, io.readLine("Order ID"));
+        io.printSuccess("Order " + order.getId() + " is now in status '" + order.getStatus().getLabel() + "'.");
     }
 
     private void showOrderDetails() {
@@ -120,39 +141,43 @@ public class AdminMenu extends Menu {
         printer.printOrderDetails(orderService.getOrderForAdmin(admin, io.readLine("Order ID")));
     }
 
-    /** With {@code current == null} every value is required; otherwise Enter keeps the current value. */
-    private ProductRequest readProductRequest(Product current) {
-        String name = askText("Product name", current == null ? null : current.getName());
-        String description = askText("Description", current == null ? null : current.getDescription());
-        BigDecimal price = askDecimal("Price", current == null ? null : current.getPrice().amount());
-        int stock = askInt("Stock", current == null ? null : current.getStockQuantity());
-        String categoryId = askText("Category ID", current == null ? null : current.getCategory().getId());
-        String brand = askText("Brand", current == null ? null : current.getBrand());
-        String images = askText("Image URLs (comma-separated)", current == null ? "" : String.join(",", current.getImageUrls()));
+    private ProductRequest readNewProduct() {
+        String name = io.readLine("Product name");
+        String description = io.readLine("Description");
+        BigDecimal price = io.readDecimal("Price");
+        int stock = io.readInt("Stock");
+        String categoryId = io.readLine("Category ID");
+        String brand = io.readLine("Brand");
+        String images = io.readLine("Image URLs (comma-separated, may be empty)");
+        return new ProductRequest(name, description, price, stock, categoryId, brand, splitImages(images));
+    }
+
+    private ProductRequest readChangedProduct(Product current) {
+        String name = askText("Product name", current.getName());
+        String description = askClearableText("Description", current.getDescription());
+        BigDecimal price = askValue("Price", current.getPrice().amount(), BigDecimal::new);
+        int stock = askValue("Stock", current.getStockQuantity(), Integer::parseInt);
+        String categoryId = askText("Category ID", current.getCategory().getId());
+        String brand = askClearableText("Brand", current.getBrand());
+        String images = askClearableText("Image URLs (comma-separated)", String.join(",", current.getImageUrls()));
         return new ProductRequest(name, description, price, stock, categoryId, brand, splitImages(images));
     }
 
     private String askText(String label, String current) {
-        if (current == null) {
-            return io.readLine(label);
-        }
-        String input = io.readLine(label + " [" + current + "] (Enter = keep current)");
+        String input = io.readLine(label + " [" + current + "] (Enter = keep)");
         return input.isEmpty() ? current : input;
     }
 
-    private BigDecimal askDecimal(String label, BigDecimal current) {
-        if (current == null) {
-            return io.readDecimal(label);
+    private String askClearableText(String label, String current) {
+        String input = io.readLine(label + " [" + current + "] (Enter = keep, - = clear)");
+        if (input.isEmpty()) {
+            return current;
         }
-        BigDecimal input = io.readOptional(label + " [" + current.toPlainString() + "]", BigDecimal::new);
-        return input == null ? current : input;
+        return input.equals(CLEAR_MARK) ? "" : input;
     }
 
-    private int askInt(String label, Integer current) {
-        if (current == null) {
-            return io.readInt(label);
-        }
-        Integer input = io.readOptional(label + " [" + current + "]", Integer::parseInt);
+    private <T> T askValue(String label, T current, Function<String, T> parser) {
+        T input = io.readOptional(label + " [" + current + "]", parser);
         return input == null ? current : input;
     }
 

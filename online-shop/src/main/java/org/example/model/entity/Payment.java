@@ -4,6 +4,7 @@ import java.time.LocalDateTime;
 import java.util.Optional;
 import org.example.model.enums.PaymentStatus;
 import org.example.model.exception.BusinessRuleException;
+import org.example.model.validation.Validations;
 import org.example.model.valueobject.Money;
 
 /** One payment attempt for an order. Card data is never stored. */
@@ -18,17 +19,17 @@ public class Payment {
     private final LocalDateTime createdAt;
 
     public Payment(String id, String orderId, Money amount) {
-        this.id = id;
-        this.orderId = orderId;
-        this.amount = amount;
+        this.id = Validations.requireNotBlank(id, "Payment ID");
+        this.orderId = Validations.requireNotBlank(orderId, "Order ID");
+        this.amount = Validations.requirePresent(amount, "Payment amount");
         this.status = PaymentStatus.PENDING;
         this.createdAt = LocalDateTime.now();
     }
 
     public void markSuccessful(String gatewayTransactionRef) {
         ensurePending();
+        this.transactionRef = Validations.requireNotBlank(gatewayTransactionRef, "Transaction reference");
         this.status = PaymentStatus.SUCCESSFUL;
-        this.transactionRef = gatewayTransactionRef;
     }
 
     public void markFailed(String reason) {

@@ -8,6 +8,13 @@ public final class Validations {
     private Validations() {
     }
 
+    public static <T> T requirePresent(T value, String fieldLabel) {
+        if (value == null) {
+            throw new ValidationException(fieldLabel + " must not be empty.");
+        }
+        return value;
+    }
+
     public static String requireNotBlank(String value, String fieldLabel) {
         if (value == null || value.isBlank()) {
             throw new ValidationException(fieldLabel + " must not be empty.");

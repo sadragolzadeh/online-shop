@@ -1,0 +1,331 @@
+@startuml
+title Model layer
+skinparam classAttributeIconSize 0
+hide empty members
+left to right direction
+
+class Address <<Entity>> #DCE9F9 {
+  - id: String
+  - title: String
+  - details: ShippingAddress
+  - defaultAddress: boolean
+  + Address(String, String, ShippingAddress, boolean)
+  + update(String, ShippingAddress): void
+  + markAsDefault(): void
+  + unmarkAsDefault(): void
+}
+class Cart <<Entity>> #DCE9F9 {
+  - userId: String
+  - items: Map<String, CartItem>
+  + Cart(String)
+  + addProduct(Product, int): void
+  + changeQuantity(String, int): void
+  + removeProduct(String): void
+  + clear(): void
+  + ensureReadyForCheckout(): void
+  - findItem(String): CartItem
+  + getTotalAmount(): Money
+  + getTotalQuantity(): int
+  + isEmpty(): boolean
+}
+class CartItem <<Entity>> #DCE9F9 {
+  - product: Product
+  - quantity: int
+  + CartItem(Product, int)
+  + changeQuantity(int): void
+  + increaseBy(int): void
+  - validQuantity(int): int
+  + subtotal(): Money
+}
+class Category <<Entity>> #DCE9F9 {
+  - id: String
+  - name: String
+  - active: boolean
+  + Category(String, String)
+  + rename(String): void
+  + activate(): void
+  + deactivate(): void
+}
+class Order <<Entity>> #DCE9F9 {
+  - id: String
+  - userId: String
+  - items: List<OrderItem>
+  - shippingAddress: ShippingAddress
+  - totalAmount: Money
+  - status: OrderStatus
+  - createdAt: LocalDateTime
+  + Order(String, String, List<OrderItem>, ShippingAddress)
+  + belongsTo(String): boolean
+  + ensureBelongsTo(String): void
+  + containsProduct(String): boolean
+  + ensurePayable(): void
+  + markAsPaid(): void
+  + advanceFulfilment(): void
+  + cancel(): void
+}
+class Payment <<Entity>> #DCE9F9 {
+  - id: String
+  - orderId: String
+  - amount: Money
+  - status: PaymentStatus
+  - transactionRef: String
+  - failureReason: String
+  - createdAt: LocalDateTime
+  + Payment(String, String, Money)
+  + markSuccessful(String): void
+  + markFailed(String): void
+  - ensurePending(): void
+}
+class Product <<Entity>> #DCE9F9 {
+  - id: String
+  - name: String
+  - description: String
+  - price: Money
+  - stockQuantity: int
+  - category: Category
+  - brand: String
+  - imageUrls: List<String>
+  - active: boolean
+  - createdAt: LocalDateTime
+  - salesCount: int
+  - ratingSum: int
+  - ratingCount: int
+  + Product(String, String, String, Money, int, Category, String, List<String>)
+  + update(String, String, Money, int, Category, String, List<String>): void
+  - applyDetails(String, String, Money, int, Category, String, List<String>): void
+  + activate(): void
+  + deactivate(): void
+  + isAvailable(): boolean
+  + ensureCanBePurchased(long): void
+  + changeStock(int): void
+  + increaseSalesCount(int): void
+  + addRating(Rating): void
+  + replaceRating(Rating, Rating): void
+  + getAverageRating(): double
+  + matchesKeyword(String): boolean
+  {static} - contains(String, String): boolean
+}
+class ProductRating <<Entity>> #DCE9F9 {
+  - productId: String
+  - userId: String
+  - rating: Rating
+  - ratedAt: LocalDateTime
+  + ProductRating(String, String, Rating)
+  + changeTo(Rating): void
+}
+class Review <<Entity>> #DCE9F9 {
+  {static} + MAX_TEXT_LENGTH: int
+  - id: String
+  - productId: String
+  - userId: String
+  - authorDisplayName: String
+  - text: String
+  - createdAt: LocalDateTime
+  + Review(String, String, String, String, String)
+}
+class StockChange <<Entity>> #DCE9F9 {
+  - id: String
+  - productId: String
+  - previousQuantity: int
+  - newQuantity: int
+  - reason: StockChangeReason
+  - changedBy: String
+  - changedAt: LocalDateTime
+  + StockChange(String, String, int, int, StockChangeReason, String)
+  + getDelta(): int
+}
+class User <<Entity>> #DCE9F9 {
+  - id: String
+  - fullName: String
+  - email: Email
+  - phone: PhoneNumber
+  - passwordHash: String
+  - role: UserRole
+  - active: boolean
+  - createdAt: LocalDateTime
+  - addresses: List<Address>
+  + User(String, String, Email, PhoneNumber, String, UserRole)
+  + updateProfile(String, Email, PhoneNumber): void
+  + changePasswordHash(String): void
+  + activate(): void
+  + deactivate(): void
+  + isAdmin(): boolean
+  + ensureAdmin(): void
+  + hasEmail(Email): boolean
+  + hasPhone(PhoneNumber): boolean
+  + addAddress(Address): void
+  + getAddress(String): Address
+  + removeAddress(String): void
+  + setDefaultAddress(String): void
+  - clearDefaultAddress(): void
+  {static} - requireAtLeastOneContact(Email, PhoneNumber): void
+}
+enum OrderStatus #FBEFD0 {
+  AWAITING_PAYMENT
+  PAID
+  PROCESSING
+  SHIPPED
+  DELIVERED
+  CANCELLED
+  --
+  - label: String
+  - paidState: boolean
+  - OrderStatus(String, boolean)
+  + nextFulfilmentStep(): Optional<OrderStatus>
+}
+enum PaymentStatus #FBEFD0 {
+  PENDING
+  SUCCESSFUL
+  FAILED
+  --
+  - label: String
+  - PaymentStatus(String)
+}
+enum ProductSortOption #FBEFD0 {
+  CHEAPEST
+  MOST_EXPENSIVE
+  NEWEST
+  MOST_POPULAR
+  HIGHEST_RATED
+  --
+  - label: String
+  - comparator: Comparator<Product>
+  - ProductSortOption(String, Comparator<Product>)
+}
+enum StockChangeReason #FBEFD0 {
+  INITIAL_STOCK
+  PRODUCT_EDIT
+  MANUAL_ADJUSTMENT
+  ORDER_PAID
+  --
+  - label: String
+  - StockChangeReason(String)
+}
+enum UserRole #FBEFD0 {
+  CUSTOMER
+  ADMIN
+}
+class PasswordPolicy <<Domain Rule>> #EEE6F8 {
+  {static} + MIN_LENGTH: int
+  - PasswordPolicy()
+  {static} + validate(String): void
+}
+class Validations <<Domain Rule>> #EEE6F8 {
+  - Validations()
+  {static} + requirePresent(T, String): <T> T
+  {static} + requireNotBlank(String, String): String
+  {static} + requireMaxLength(String, int, String): String
+  {static} + requireNonNegative(int, String): int
+  {static} + requirePositive(int, String): int
+}
+class Email <<Value Object>> #DFF3E3 {
+  - value: String
+  {static} - FORMAT: Pattern
+  + Email(String)
+}
+class Money <<Value Object>> #DFF3E3 {
+  - amount: BigDecimal
+  {static} - DECIMAL_DIGITS: int
+  {static} - MAX_DIGITS: int
+  {static} + ZERO: Money
+  + Money(BigDecimal)
+  {static} + of(long): Money
+  {static} - ensureReasonableSize(BigDecimal): void
+  + add(Money): Money
+  + multiply(int): Money
+  + isZero(): boolean
+  + compareTo(Money): int
+}
+class OrderItem <<Value Object>> #DFF3E3 {
+  - productId: String
+  - productName: String
+  - unitPrice: Money
+  - quantity: int
+  + OrderItem(String, String, Money, int)
+  + totalPrice(): Money
+}
+class PasswordResetToken <<Value Object>> #DFF3E3 {
+  - userId: String
+  - code: String
+  - expiresAt: LocalDateTime
+  + PasswordResetToken(String, String, LocalDateTime)
+  + isExpired(LocalDateTime): boolean
+  + matches(String): boolean
+}
+class PhoneNumber <<Value Object>> #DFF3E3 {
+  - value: String
+  {static} - FORMAT: Pattern
+  + PhoneNumber(String)
+  {static} - normalise(String): String
+}
+class PostalCode <<Value Object>> #DFF3E3 {
+  - value: String
+  {static} - FORMAT: Pattern
+  + PostalCode(String)
+}
+class ProductFilter <<Value Object>> #DFF3E3 {
+  - categoryId: String
+  - minPrice: Money
+  - maxPrice: Money
+  - brand: String
+  - minRating: Rating
+  - inStockOnly: boolean
+  + ProductFilter(String, Money, Money, String, Rating, boolean)
+  {static} + builder(): Builder
+  + matches(Product): boolean
+  - matchesCategory(Product): boolean
+  - matchesPrice(Product): boolean
+  - matchesBrand(Product): boolean
+  - matchesRating(Product): boolean
+  - matchesStock(Product): boolean
+}
+class Rating <<Value Object>> #DFF3E3 {
+  - value: int
+  {static} + MIN: int
+  {static} + MAX: int
+  + Rating(int)
+}
+class ShippingAddress <<Value Object>> #DFF3E3 {
+  - recipientName: String
+  - phone: PhoneNumber
+  - country: String
+  - city: String
+  - street: String
+  - postalCode: PostalCode
+  + ShippingAddress(String, PhoneNumber, String, String, String, PostalCode)
+  + asSingleLine(): String
+}
+
+User "1" *-- "0..*" Address
+User --> "1" UserRole
+User --> "0..1" Email
+User --> "0..1" PhoneNumber
+Address "1" *-- "1" ShippingAddress
+ShippingAddress --> "1" PhoneNumber
+ShippingAddress --> "1" PostalCode
+Cart "0..1" ..> "1" User : userId
+Cart "1" *-- "0..*" CartItem
+CartItem "0..*" --> "1" Product
+Product "0..*" --> "1" Category
+Product --> "1" Money : price
+Order "0..*" ..> "1" User : userId
+Order "1" *-- "1..*" OrderItem
+Order "1" *-- "1" ShippingAddress : snapshot
+Order --> "1" OrderStatus
+OrderItem "0..*" ..> "1" Product : productId
+OrderItem --> "1" Money : unitPrice
+Payment "0..*" ..> "1" Order : orderId
+Payment --> "1" PaymentStatus
+Review "0..*" ..> "1" Product : productId
+Review "0..*" ..> "1" User : userId
+ProductRating "0..*" ..> "1" Product : productId
+ProductRating "0..*" ..> "1" User : userId
+ProductRating --> "1" Rating
+StockChange "0..*" ..> "1" Product : productId
+StockChange --> "1" StockChangeReason
+PasswordResetToken "0..1" ..> "1" User : userId
+ProductFilter --> "0..2" Money : min / max
+ProductFilter --> "0..1" Rating
+ProductFilter ..> Product : matches
+ProductSortOption ..> Product : compares
+@enduml

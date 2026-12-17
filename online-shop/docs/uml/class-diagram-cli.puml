@@ -1,0 +1,208 @@
+@startuml
+title CLI layer
+skinparam classAttributeIconSize 0
+hide empty members
+left to right direction
+
+class AdminMenu <<CLI>> #DCE9F9 {
+  {static} - CLEAR_MARK: String
+  - printer: EntityPrinter
+  - authService: AuthService
+  - productService: ProductService
+  - categoryService: CategoryService
+  - inventoryService: InventoryService
+  - orderService: OrderService
+  + AdminMenu(ConsoleIO, EntityPrinter, AuthService, ProductService, CategoryService, InventoryService, OrderService)
+  + open(): void
+  - admin(): User
+  - createCategory(): void
+  - createProduct(): void
+  - editProduct(): void
+  - deactivateProduct(): void
+  - activateProduct(): void
+  - showInventory(): void
+  - adjustStock(): void
+  - showStockHistory(): void
+  - listOrders(): void
+  - readStatusFilter(): OrderStatus
+  - advanceOrder(): void
+  - showOrderDetails(): void
+  - readNewProduct(): ProductRequest
+  - readChangedProduct(Product): ProductRequest
+  - askText(String, String): String
+  - askClearableText(String, String): String
+  - askValue(String, T, Function<String, T>): <T> T
+  {static} - splitImages(String): List<String>
+}
+class AuthMenu <<CLI>> #DCE9F9 {
+  - authService: AuthService
+  + AuthMenu(ConsoleIO, AuthService)
+  + open(): void
+  - register(): void
+  - login(): void
+  - recoverPassword(): void
+}
+class CartMenu <<CLI>> #DCE9F9 {
+  - printer: EntityPrinter
+  - authService: AuthService
+  - cartService: CartService
+  + CartMenu(ConsoleIO, EntityPrinter, AuthService, CartService)
+  + open(): void
+  - userId(): String
+  - showCart(): void
+  - addProduct(): void
+  - changeQuantity(): void
+  - removeProduct(): void
+  - clearCart(): void
+}
+class CatalogMenu <<CLI>> #DCE9F9 {
+  {static} - NO_PRODUCTS: String
+  - printer: EntityPrinter
+  - authService: AuthService
+  - productService: ProductService
+  - categoryService: CategoryService
+  - reviewService: ReviewService
+  - cartService: CartService
+  + CatalogMenu(ConsoleIO, EntityPrinter, AuthService, ProductService, CategoryService, ReviewService, CartService)
+  + open(): void
+  - browsingItems(): List<MenuItem>
+  - customerItems(): List<MenuItem>
+  - listProducts(): void
+  - listCategories(): void
+  - listProductsOfCategory(): void
+  - showProductDetails(): void
+  - search(): void
+  - filter(): void
+  - sort(): void
+  - addToCart(): void
+  - addReview(): void
+  - rateProduct(): void
+}
+class CliApplication <<CLI>> #DCE9F9 {
+  - authService: AuthService
+  - authMenu: AuthMenu
+  - catalogMenu: CatalogMenu
+  - profileMenu: ProfileMenu
+  - cartMenu: CartMenu
+  - orderMenu: OrderMenu
+  - adminMenu: AdminMenu
+  + CliApplication(ConsoleIO, AuthService, AuthMenu, CatalogMenu, ProfileMenu, CartMenu, OrderMenu, AdminMenu)
+  + open(): void
+  - currentItems(): List<MenuItem>
+  - guestItems(): List<MenuItem>
+  - customerItems(): List<MenuItem>
+  - adminItems(): List<MenuItem>
+  - logout(): void
+}
+class ConsoleIO <<CLI>> #DCE9F9 {
+  {static} - YES_ANSWERS: Set<String>
+  - scanner: Scanner
+  - out: PrintStream
+  + ConsoleIO(InputStream, PrintStream)
+  + println(): void
+  + println(String): void
+  + printError(String): void
+  + printSuccess(String): void
+  + readLine(String): String
+  + readInt(String): int
+  + readDecimal(String): BigDecimal
+  + readRequired(String, Function<String, T>): <T> T
+  + readOptional(String, Function<String, T>): <T> T
+  + printNumbered(List<String>): void
+  + confirm(String): boolean
+}
+class EntityPrinter <<CLI>> #DCE9F9 {
+  {static} - DATE_FORMAT: DateTimeFormatter
+  - io: ConsoleIO
+  + EntityPrinter(ConsoleIO)
+  + printCategories(List<Category>): void
+  + printProducts(List<Product>, String): void
+  + printProductDetails(Product, List<Review>): void
+  + printCart(Cart): void
+  + printAddresses(List<Address>): void
+  + printProfile(User): void
+  + printOrders(List<Order>): void
+  + printOrderDetails(Order): void
+  + printPayments(List<Payment>): void
+  + printInventory(List<Product>): void
+  + printStockChanges(List<StockChange>): void
+  {static} - paymentNote(Payment): String
+  {static} - formatRating(Product): String
+  {static} - formatDate(LocalDateTime): String
+}
+class InputClosedException <<CLI>> #DCE9F9 {
+  + InputClosedException()
+}
+abstract class Menu <<CLI>> #DCE9F9 {
+  # io: ConsoleIO
+  # Menu(ConsoleIO)
+  + open(): void
+  # showOnce(String, List<MenuItem>, String): boolean
+  # loop(String, List<MenuItem>): void
+  # runSafely(Runnable): void
+}
+class MenuItem <<CLI>> #DCE9F9 {
+  - label: String
+  - action: Runnable
+  + MenuItem(String, Runnable)
+}
+class OrderMenu <<CLI>> #DCE9F9 {
+  - printer: EntityPrinter
+  - authService: AuthService
+  - addressService: AddressService
+  - orderService: OrderService
+  - paymentService: PaymentService
+  + OrderMenu(ConsoleIO, EntityPrinter, AuthService, AddressService, OrderService, PaymentService)
+  + open(): void
+  - userId(): String
+  - checkout(): void
+  - chooseAddressId(List<Address>): String
+  - payExistingOrder(): void
+  - pay(String): void
+  - cancelOrder(): void
+  - listOrders(): void
+  - showOrderDetails(): void
+}
+class ProfileMenu <<CLI>> #DCE9F9 {
+  {static} - KEEP_HINT: String
+  {static} - KEEP_OR_REMOVE_HINT: String
+  {static} - REMOVE_MARK: String
+  - printer: EntityPrinter
+  - authService: AuthService
+  - userService: UserService
+  - addressService: AddressService
+  + ProfileMenu(ConsoleIO, EntityPrinter, AuthService, UserService, AddressService)
+  + open(): void
+  - showProfile(): void
+  - editProfile(): void
+  - askKeep(String, String): String
+  - askKeepOrRemove(String, String): String
+  - askWithDefault(String, String, String): String
+  - openAddressMenu(): void
+  - listAddresses(): void
+  - addAddress(): void
+  - editAddress(): void
+  - deleteAddress(): void
+  - setDefaultAddress(): void
+  - readNewAddress(): AddressRequest
+  - readChangedAddress(Address): AddressRequest
+}
+
+AdminMenu --|> Menu
+AuthMenu --|> Menu
+CartMenu --|> Menu
+CatalogMenu --|> Menu
+CliApplication --|> Menu
+CliApplication --> "1" AuthMenu
+CliApplication --> "1" CatalogMenu
+CliApplication --> "1" ProfileMenu
+CliApplication --> "1" CartMenu
+CliApplication --> "1" OrderMenu
+CliApplication --> "1" AdminMenu
+OrderMenu --|> Menu
+ProfileMenu --|> Menu
+Menu --> "1" ConsoleIO
+Menu ..> MenuItem
+EntityPrinter --> "1" ConsoleIO
+ConsoleIO ..> InputClosedException : throws
+@enduml

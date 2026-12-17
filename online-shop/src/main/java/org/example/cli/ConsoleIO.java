@@ -4,6 +4,8 @@ import java.io.InputStream;
 import java.io.PrintStream;
 import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
+import java.util.List;
+import java.util.Locale;
 import java.util.Scanner;
 import java.util.Set;
 import java.util.function.Function;
@@ -79,7 +81,14 @@ public class ConsoleIO {
         }
     }
 
+    /** Prints the labels as a numbered list, starting at 1. */
+    public void printNumbered(List<String> labels) {
+        for (int i = 0; i < labels.size(); i++) {
+            println((i + 1) + ". " + labels.get(i));
+        }
+    }
+
     public boolean confirm(String prompt) {
-        return YES_ANSWERS.contains(readLine(prompt + " (y/n)").toLowerCase());
+        return YES_ANSWERS.contains(readLine(prompt + " (y/n)").toLowerCase(Locale.ROOT));
     }
 }

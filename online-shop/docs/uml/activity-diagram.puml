@@ -16,14 +16,19 @@ else (yes)
   :Create order snapshot;
 endif
 :Customer submits card number;
-:Validate card number;
+:Validate card number, order status and current stock;
 :PaymentService requests charge from PaymentGateway;
 if (Gateway approved and amount matches?) then (yes)
-  :Check transaction reference is unique;
-  :Mark payment successful;
-  :Mark order as paid;
-  :Decrease product stock;
-  :Show order confirmation;
+  if (Transaction reference present and unused?) then (yes)
+    :Mark payment successful;
+    :Mark order as paid;
+    :Decrease product stock and record StockChange;
+    :Show order confirmation;
+  else (no)
+    :Mark payment failed;
+    :Keep order unpaid;
+    :Show payment failure;
+  endif
 else (no)
   :Mark payment failed;
   :Keep order unpaid;

@@ -6,11 +6,11 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
 import org.example.model.exception.BusinessRuleException;
-import org.example.model.exception.ValidationException;
 import org.example.model.validation.Validations;
 import org.example.model.valueobject.Money;
 import org.example.model.valueobject.Rating;
 
+/** A product of the catalog; guards its own stock, price and rating rules. */
 public class Product {
 
     private final String id;
@@ -43,12 +43,8 @@ public class Product {
     private void applyDetails(String newName, String newDescription, Money newPrice, int newStockQuantity,
                               Category newCategory, String newBrand, List<String> newImageUrls) {
         String validName = Validations.requireNotBlank(newName, "Product name");
-        if (newPrice == null) {
-            throw new ValidationException("Product price must not be empty.");
-        }
-        if (newCategory == null) {
-            throw new ValidationException("A product must have a category.");
-        }
+        Validations.requirePresent(newPrice, "Product price");
+        Validations.requirePresent(newCategory, "Product category");
         Validations.requireNonNegative(newStockQuantity, "Product stock");
         this.name = validName;
         this.description = newDescription == null ? "" : newDescription.trim();
@@ -75,7 +71,7 @@ public class Product {
         return active && stockQuantity > 0;
     }
 
-    public void ensureCanBePurchased(int quantity) {
+    public void ensureCanBePurchased(long quantity) {
         if (!active) {
             throw new BusinessRuleException("Product '" + name + "' is inactive and cannot be purchased.");
         }
@@ -83,22 +79,25 @@ public class Product {
             throw new BusinessRuleException("Product '" + name + "' is out of stock.");
         }
         if (quantity > stockQuantity) {
-            throw new BusinessRuleException(
-                    "Requested quantity of '" + name + "' exceeds the available stock (available: " + stockQuantity + ").");
+            throw new BusinessRuleException("Requested quantity of '" + name
+                    + "' exceeds the available stock (available: " + stockQuantity + ").");
         }
     }
 
     /** Adds {@code delta} units to the stock (negative to remove); the stock can never go below zero. */
     public void changeStock(int delta) {
-        int newQuantity = stockQuantity + delta;
+        long newQuantity = (long) stockQuantity + delta;
         if (newQuantity < 0) {
             throw new BusinessRuleException("Stock cannot go below zero (current stock: " + stockQuantity + ").");
         }
-        stockQuantity = newQuantity;
+        if (newQuantity > Integer.MAX_VALUE) {
+            throw new BusinessRuleException("The new stock quantity is too large.");
+        }
+        stockQuantity = (int) newQuantity;
     }
 
     public void increaseSalesCount(int quantity) {
-        salesCount += quantity;
+        salesCount += Validations.requirePositive(quantity, "Sold quantity");
     }
 
     public void addRating(Rating rating) {

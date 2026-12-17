@@ -28,13 +28,13 @@ public class CartService {
 
     public Cart changeQuantity(String userId, String productId, int quantity) {
         Cart cart = getCart(userId);
-        cart.changeQuantity(productId, quantity);
+        cart.changeQuantity(productService.getProduct(productId).getId(), quantity);
         return cart;
     }
 
     public Cart removeProduct(String userId, String productId) {
         Cart cart = getCart(userId);
-        cart.removeProduct(productId);
+        cart.removeProduct(productService.getProduct(productId).getId());
         return cart;
     }
 

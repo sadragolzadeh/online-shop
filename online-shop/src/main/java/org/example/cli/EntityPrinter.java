@@ -41,8 +41,8 @@ public class EntityPrinter {
             return;
         }
         for (Product product : products) {
-            io.println(String.format("[%s] %s | %s | %s | %s | Rating: %s", product.getId(), product.getName(),
-                    product.getPrice(), product.getCategory().getName(),
+            io.println(String.format(Locale.ROOT, "[%s] %s | %s | %s | %s | Rating: %s",
+                    product.getId(), product.getName(), product.getPrice(), product.getCategory().getName(),
                     product.isAvailable() ? "In stock" : "Out of stock", formatRating(product)));
         }
     }
@@ -72,8 +72,8 @@ public class EntityPrinter {
             return;
         }
         for (CartItem item : cart.getItems()) {
-            io.println(String.format("[%s] %s x %d = %s", item.getProduct().getId(), item.getProduct().getName(),
-                    item.getQuantity(), item.subtotal()));
+            io.println(String.format(Locale.ROOT, "[%s] %s x %d = %s", item.getProduct().getId(),
+                    item.getProduct().getName(), item.getQuantity(), item.subtotal()));
         }
         io.println("Total quantity: " + cart.getTotalQuantity());
         io.println("Total amount: " + cart.getTotalAmount());
@@ -85,9 +85,10 @@ public class EntityPrinter {
             return;
         }
         for (Address address : addresses) {
-            io.println(String.format("[%s] %s%s | Recipient: %s | Phone: %s | %s", address.getId(), address.getTitle(),
-                    address.isDefaultAddress() ? " (default)" : "", address.getDetails().recipientName(),
-                    address.getDetails().phone(), address.getDetails().asSingleLine()));
+            io.println(String.format(Locale.ROOT, "[%s] %s%s | Recipient: %s | Phone: %s | %s",
+                    address.getId(), address.getTitle(), address.isDefaultAddress() ? " (default)" : "",
+                    address.getDetails().recipientName(), address.getDetails().phone(),
+                    address.getDetails().asSingleLine()));
         }
     }
 
@@ -104,7 +105,7 @@ public class EntityPrinter {
             return;
         }
         for (Order order : orders) {
-            io.println(String.format("[%s] %s | Status: %s | Total: %s", order.getId(),
+            io.println(String.format(Locale.ROOT, "[%s] %s | Status: %s | Total: %s", order.getId(),
                     formatDate(order.getCreatedAt()), order.getStatus().getLabel(), order.getTotalAmount()));
         }
     }
@@ -113,17 +114,19 @@ public class EntityPrinter {
         io.println("Order " + order.getId() + " - Status: " + order.getStatus().getLabel());
         io.println("Placed on: " + formatDate(order.getCreatedAt()));
         for (OrderItem item : order.getItems()) {
-            io.println(String.format("  %s x %d (%s each) = %s", item.productName(), item.quantity(),
+            io.println(String.format(Locale.ROOT, "  %s x %d (%s each) = %s", item.productName(), item.quantity(),
                     item.unitPrice(), item.totalPrice()));
         }
         io.println("Shipping address: " + order.getShippingAddress().recipientName() + " - "
+                + order.getShippingAddress().phone() + " - "
                 + order.getShippingAddress().asSingleLine());
         io.println("Final amount: " + order.getTotalAmount());
     }
 
     public void printPayments(List<Payment> payments) {
-        payments.forEach(payment -> io.println(String.format("[%s] %s | Amount: %s | Status: %s", payment.getId(),
-                formatDate(payment.getCreatedAt()), payment.getAmount(), payment.getStatus().getLabel())));
+        payments.forEach(payment -> io.println(String.format(Locale.ROOT, "[%s] %s | Amount: %s | Status: %s%s",
+                payment.getId(), formatDate(payment.getCreatedAt()), payment.getAmount(),
+                payment.getStatus().getLabel(), paymentNote(payment))));
     }
 
     public void printInventory(List<Product> products) {
@@ -131,7 +134,7 @@ public class EntityPrinter {
             io.println("No products registered.");
             return;
         }
-        products.forEach(product -> io.println(String.format("[%s] %s | Stock: %d | %s", product.getId(),
+        products.forEach(product -> io.println(String.format(Locale.ROOT, "[%s] %s | Stock: %d | %s", product.getId(),
                 product.getName(), product.getStockQuantity(), product.isActive() ? "Active" : "Inactive")));
     }
 
@@ -140,9 +143,15 @@ public class EntityPrinter {
             io.println("No stock changes recorded for this product.");
             return;
         }
-        changes.forEach(change -> io.println(String.format("%s | %d -> %d (%+d) | %s | by: %s",
+        changes.forEach(change -> io.println(String.format(Locale.ROOT, "%s | %d -> %d (%+d) | %s | by: %s",
                 formatDate(change.getChangedAt()), change.getPreviousQuantity(), change.getNewQuantity(),
                 change.getDelta(), change.getReason().getLabel(), change.getChangedBy())));
+    }
+
+    private static String paymentNote(Payment payment) {
+        return payment.getTransactionRef().map(ref -> " | Reference: " + ref)
+                .or(() -> payment.getFailureReason().map(reason -> " | Reason: " + reason))
+                .orElse("");
     }
 
     private static String formatRating(Product product) {

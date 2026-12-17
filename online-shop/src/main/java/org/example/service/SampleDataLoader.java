@@ -39,9 +39,11 @@ public class SampleDataLoader {
         Category appliances = categoryService.createCategory(admin, "Home Appliances");
 
         addProduct(admin, "Asus ZenBook Laptop", "Lightweight 14-inch laptop", 45_000_000, 5, laptops, "Asus");
-        addProduct(admin, "Lenovo ThinkPad Laptop", "Laptop for work and programming", 52_000_000, 3, laptops, "Lenovo");
+        addProduct(admin, "Lenovo ThinkPad Laptop", "Laptop for work and programming",
+                52_000_000, 3, laptops, "Lenovo");
         addProduct(admin, "Samsung Galaxy A55 Phone", "Mid-range smartphone", 18_000_000, 10, phones, "Samsung");
-        addProduct(admin, "Xiaomi Redmi Note 13 Phone", "Budget phone with a strong battery", 11_000_000, 0, phones, "Xiaomi");
+        addProduct(admin, "Xiaomi Redmi Note 13 Phone", "Budget phone with a strong battery",
+                11_000_000, 0, phones, "Xiaomi");
         addProduct(admin, "Philips Vacuum Cleaner", "2000 W vacuum cleaner", 9_500_000, 7, appliances, "Philips");
     }
 

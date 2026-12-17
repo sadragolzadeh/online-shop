@@ -8,6 +8,7 @@ public record OrderItem(String productId, String productName, Money unitPrice, i
     public OrderItem {
         productId = Validations.requireNotBlank(productId, "Product ID");
         productName = Validations.requireNotBlank(productName, "Product name");
+        Validations.requirePresent(unitPrice, "Unit price");
         Validations.requirePositive(quantity, "Quantity");
     }
 

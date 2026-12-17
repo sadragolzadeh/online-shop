@@ -2,6 +2,7 @@ package org.example.model.entity;
 
 import org.example.model.validation.Validations;
 
+/** A group of products; inactive categories are hidden from customers. */
 public class Category {
 
     private final String id;

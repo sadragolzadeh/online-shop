@@ -3,13 +3,14 @@ package org.example.model.entity;
 import org.example.model.validation.Validations;
 import org.example.model.valueobject.Money;
 
+/** One product line of a cart; its quantity always stays between 1 and the available stock. */
 public class CartItem {
 
     private final Product product;
     private int quantity;
 
     public CartItem(Product product, int quantity) {
-        this.product = product;
+        this.product = Validations.requirePresent(product, "Product");
         this.quantity = validQuantity(quantity);
     }
 
@@ -18,7 +19,9 @@ public class CartItem {
     }
 
     public void increaseBy(int amount) {
-        this.quantity = validQuantity(quantity + amount);
+        Validations.requirePositive(amount, "Quantity");
+        this.product.ensureCanBePurchased((long) quantity + amount);
+        this.quantity += amount;
     }
 
     private int validQuantity(int candidate) {

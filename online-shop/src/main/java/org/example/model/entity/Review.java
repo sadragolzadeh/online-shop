@@ -17,10 +17,10 @@ public class Review {
 
     public Review(String id, String productId, String userId, String authorDisplayName, String text) {
         String validText = Validations.requireNotBlank(text, "Review text");
-        this.id = id;
-        this.productId = productId;
-        this.userId = userId;
-        this.authorDisplayName = authorDisplayName;
+        this.id = Validations.requireNotBlank(id, "Review ID");
+        this.productId = Validations.requireNotBlank(productId, "Product ID");
+        this.userId = Validations.requireNotBlank(userId, "User ID");
+        this.authorDisplayName = Validations.requireNotBlank(authorDisplayName, "Author name");
         this.text = Validations.requireMaxLength(validText, MAX_TEXT_LENGTH, "Review text");
         this.createdAt = LocalDateTime.now();
     }

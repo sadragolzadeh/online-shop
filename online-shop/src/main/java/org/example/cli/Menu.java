@@ -19,9 +19,7 @@ public abstract class Menu {
     protected boolean showOnce(String title, List<MenuItem> items, String exitLabel) {
         io.println();
         io.println("=== " + title + " ===");
-        for (int i = 0; i < items.size(); i++) {
-            io.println((i + 1) + ". " + items.get(i).label());
-        }
+        io.printNumbered(items.stream().map(MenuItem::label).toList());
         io.println("0. " + exitLabel);
 
         int choice = io.readInt("Your choice");

@@ -8,6 +8,7 @@ import org.example.model.entity.Address;
 import org.example.model.entity.Cart;
 import org.example.model.entity.CartItem;
 import org.example.model.entity.Order;
+import org.example.model.entity.Product;
 import org.example.model.entity.User;
 import org.example.model.enums.OrderStatus;
 import org.example.model.exception.NotFoundException;
@@ -63,6 +64,13 @@ public class OrderService {
         return order;
     }
 
+    /** Lets a customer withdraw an own order as long as it has not been paid. */
+    public Order cancelOrder(String userId, String orderId) {
+        Order order = getOrderOfUser(userId, orderId);
+        order.cancel();
+        return order;
+    }
+
     public boolean hasUserPurchased(String userId, String productId) {
         return orders.values().stream()
                 .filter(order -> order.belongsTo(userId))
@@ -82,6 +90,13 @@ public class OrderService {
     public Order getOrderForAdmin(User admin, String orderId) {
         admin.ensureAdmin();
         return findOrder(orderId);
+    }
+
+    /** Moves a paid order to its next fulfilment status. */
+    public Order advanceOrder(User admin, String orderId) {
+        Order order = getOrderForAdmin(admin, orderId);
+        order.advanceFulfilment();
+        return order;
     }
 
     /** Re-checks that every product of the order can still be bought (used right before payment). */
@@ -105,7 +120,7 @@ public class OrderService {
     }
 
     private static OrderItem toOrderItem(CartItem cartItem) {
-        return new OrderItem(cartItem.getProduct().getId(), cartItem.getProduct().getName(),
-                cartItem.getProduct().getPrice(), cartItem.getQuantity());
+        Product product = cartItem.getProduct();
+        return new OrderItem(product.getId(), product.getName(), product.getPrice(), cartItem.getQuantity());
     }
 }
