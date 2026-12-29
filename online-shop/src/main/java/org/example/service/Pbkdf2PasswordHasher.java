@@ -37,11 +37,13 @@ public class Pbkdf2PasswordHasher implements PasswordHasher {
     }
 
     private byte[] derive(String rawPassword, byte[] salt) {
+        PBEKeySpec spec = new PBEKeySpec(rawPassword.toCharArray(), salt, ITERATIONS, KEY_LENGTH_BITS);
         try {
-            PBEKeySpec spec = new PBEKeySpec(rawPassword.toCharArray(), salt, ITERATIONS, KEY_LENGTH_BITS);
             return SecretKeyFactory.getInstance(ALGORITHM).generateSecret(spec).getEncoded();
         } catch (GeneralSecurityException e) {
             throw new IllegalStateException("Password hashing is not available", e);
+        } finally {
+            spec.clearPassword();
         }
     }
 }

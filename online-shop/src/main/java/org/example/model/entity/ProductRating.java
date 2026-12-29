@@ -1,6 +1,7 @@
 package org.example.model.entity;
 
 import java.time.LocalDateTime;
+import org.example.model.validation.Validations;
 import org.example.model.valueobject.Rating;
 
 /** The score one customer gave to one product (at most one per customer and product). */
@@ -12,14 +13,14 @@ public class ProductRating {
     private LocalDateTime ratedAt;
 
     public ProductRating(String productId, String userId, Rating rating) {
-        this.productId = productId;
-        this.userId = userId;
-        this.rating = rating;
+        this.productId = Validations.requireNotBlank(productId, "Product ID");
+        this.userId = Validations.requireNotBlank(userId, "User ID");
+        this.rating = Validations.requirePresent(rating, "Rating");
         this.ratedAt = LocalDateTime.now();
     }
 
     public void changeTo(Rating newRating) {
-        this.rating = newRating;
+        this.rating = Validations.requirePresent(newRating, "Rating");
         this.ratedAt = LocalDateTime.now();
     }
 

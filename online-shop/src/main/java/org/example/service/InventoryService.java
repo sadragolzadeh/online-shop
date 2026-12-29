@@ -1,6 +1,5 @@
 package org.example.service;
 
-import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import org.example.model.entity.Product;
@@ -15,11 +14,11 @@ public class InventoryService {
     private static final String SYSTEM_ACTOR = "SYSTEM";
 
     private final ProductService productService;
-    private final List<StockChange> history = new ArrayList<>();
-    private final IdGenerator idGenerator = new IdGenerator("S");
+    private final StockLedger stockLedger;
 
-    public InventoryService(ProductService productService) {
+    public InventoryService(ProductService productService, StockLedger stockLedger) {
         this.productService = productService;
+        this.stockLedger = stockLedger;
     }
 
     public List<Product> getInventory(User admin) {
@@ -34,30 +33,26 @@ public class InventoryService {
         if (delta == 0) {
             throw new ValidationException("The stock change amount cannot be zero.");
         }
-        return applyChange(productId, delta, StockChangeReason.MANUAL_ADJUSTMENT, admin.getId());
+        Product product = productService.getProduct(productId);
+        return applyChange(product, delta, StockChangeReason.MANUAL_ADJUSTMENT, admin.getId());
     }
 
     /** Called by the order flow once an order has been paid. */
     public StockChange recordSale(String productId, int quantity) {
         Product product = productService.getProduct(productId);
-        StockChange change = applyChange(productId, -quantity, StockChangeReason.ORDER_PAID, SYSTEM_ACTOR);
+        StockChange change = applyChange(product, -quantity, StockChangeReason.ORDER_PAID, SYSTEM_ACTOR);
         product.increaseSalesCount(quantity);
         return change;
     }
 
     public List<StockChange> getHistory(User admin, String productId) {
         admin.ensureAdmin();
-        productService.getProduct(productId);
-        return history.stream().filter(change -> change.getProductId().equals(productId)).toList();
+        return stockLedger.getChangesOf(productService.getProduct(productId).getId());
     }
 
-    private StockChange applyChange(String productId, int delta, StockChangeReason reason, String actor) {
-        Product product = productService.getProduct(productId);
+    private StockChange applyChange(Product product, int delta, StockChangeReason reason, String actor) {
         int previousQuantity = product.getStockQuantity();
         product.changeStock(delta);
-        StockChange change = new StockChange(idGenerator.next(), productId, previousQuantity,
-                product.getStockQuantity(), reason, actor);
-        history.add(change);
-        return change;
+        return stockLedger.record(product.getId(), previousQuantity, product.getStockQuantity(), reason, actor);
     }
 }
