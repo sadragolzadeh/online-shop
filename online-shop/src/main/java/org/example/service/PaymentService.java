@@ -6,7 +6,6 @@ import java.util.List;
 import java.util.Set;
 import org.example.model.entity.Order;
 import org.example.model.entity.Payment;
-import org.example.model.exception.BusinessRuleException;
 import org.example.model.exception.ValidationException;
 import org.example.service.payment.GatewayResult;
 import org.example.service.payment.PaymentGateway;
@@ -51,12 +50,17 @@ public class PaymentService {
             payment.markFailed(result.message());
             return;
         }
-        if (result.paidAmount().compareTo(order.getTotalAmount()) != 0) {
+        if (!payment.getAmount().equals(result.paidAmount())) {
             payment.markFailed("The paid amount does not match the order amount.");
             return;
         }
+        if (result.transactionRef() == null || result.transactionRef().isBlank()) {
+            payment.markFailed("The gateway did not return a transaction reference.");
+            return;
+        }
         if (!acceptedTransactionRefs.add(result.transactionRef())) {
-            throw new BusinessRuleException("This payment has already been recorded.");
+            payment.markFailed("This transaction has already been used for another payment.");
+            return;
         }
         payment.markSuccessful(result.transactionRef());
         orderService.completePayment(order);

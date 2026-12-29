@@ -24,6 +24,7 @@ import org.example.service.PaymentService;
 import org.example.service.ProductService;
 import org.example.service.ReviewService;
 import org.example.service.SampleDataLoader;
+import org.example.service.StockLedger;
 import org.example.service.UserService;
 import org.example.service.payment.SimulatedPaymentGateway;
 
@@ -41,9 +42,10 @@ public final class Main {
         UserService userService = new UserService();
         AuthService authService = new AuthService(userService, passwordHasher);
         AddressService addressService = new AddressService(userService);
+        StockLedger stockLedger = new StockLedger();
         CategoryService categoryService = new CategoryService();
-        ProductService productService = new ProductService(categoryService);
-        InventoryService inventoryService = new InventoryService(productService);
+        ProductService productService = new ProductService(categoryService, stockLedger);
+        InventoryService inventoryService = new InventoryService(productService, stockLedger);
         CartService cartService = new CartService(productService);
         OrderService orderService = new OrderService(cartService, userService, productService, inventoryService);
         PaymentService paymentService = new PaymentService(orderService, new SimulatedPaymentGateway());
@@ -57,7 +59,8 @@ public final class Main {
                 new ProfileMenu(io, printer, authService, userService, addressService),
                 new CartMenu(io, printer, authService, cartService),
                 new OrderMenu(io, printer, authService, addressService, orderService, paymentService),
-                new AdminMenu(io, printer, authService, productService, categoryService, inventoryService, orderService));
+                new AdminMenu(io, printer, authService, productService, categoryService, inventoryService,
+                        orderService));
         try {
             application.open();
         } catch (InputClosedException e) {

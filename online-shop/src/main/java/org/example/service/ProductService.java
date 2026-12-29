@@ -1,6 +1,5 @@
 package org.example.service;
 
-import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -9,6 +8,7 @@ import org.example.model.entity.Category;
 import org.example.model.entity.Product;
 import org.example.model.entity.User;
 import org.example.model.enums.ProductSortOption;
+import org.example.model.enums.StockChangeReason;
 import org.example.model.exception.NotFoundException;
 import org.example.model.validation.Validations;
 import org.example.model.valueobject.Money;
@@ -23,9 +23,11 @@ public class ProductService {
     private final Map<String, Product> products = new LinkedHashMap<>();
     private final IdGenerator idGenerator = new IdGenerator("P");
     private final CategoryService categoryService;
+    private final StockLedger stockLedger;
 
-    public ProductService(CategoryService categoryService) {
+    public ProductService(CategoryService categoryService, StockLedger stockLedger) {
         this.categoryService = categoryService;
+        this.stockLedger = stockLedger;
     }
 
     // ----- admin use cases -----
@@ -37,6 +39,7 @@ public class ProductService {
                 new Money(request.price()), request.stockQuantity(), category, request.brand(),
                 request.imageUrls());
         products.put(product.getId(), product);
+        recordStockChange(product, 0, StockChangeReason.INITIAL_STOCK, admin);
         return product;
     }
 
@@ -44,8 +47,10 @@ public class ProductService {
         admin.ensureAdmin();
         Product product = getProduct(productId);
         Category category = categoryService.getActiveCategory(request.categoryId());
+        int previousStock = product.getStockQuantity();
         product.update(request.name(), request.description(), new Money(request.price()),
                 request.stockQuantity(), category, request.brand(), request.imageUrls());
+        recordStockChange(product, previousStock, StockChangeReason.PRODUCT_EDIT, admin);
         return product;
     }
 
@@ -54,6 +59,14 @@ public class ProductService {
         admin.ensureAdmin();
         Product product = getProduct(productId);
         product.deactivate();
+        return product;
+    }
+
+    /** Puts a deactivated product back on sale. */
+    public Product activateProduct(User admin, String productId) {
+        admin.ensureAdmin();
+        Product product = getProduct(productId);
+        product.activate();
         return product;
     }
 
@@ -88,13 +101,20 @@ public class ProductService {
     }
 
     public List<Product> filterProducts(ProductFilter filter) {
-        filter.getCategoryId().ifPresent(categoryService::getActiveCategory);
+        if (filter.categoryId() != null) {
+            categoryService.getActiveCategory(filter.categoryId());
+        }
         return activeProducts().filter(filter::matches).toList();
     }
 
     public List<Product> sortProducts(List<Product> source, ProductSortOption option) {
-        Comparator<Product> comparator = option.getComparator();
-        return source.stream().sorted(comparator).toList();
+        return source.stream().sorted(option.getComparator()).toList();
+    }
+
+    private void recordStockChange(Product product, int previousStock, StockChangeReason reason, User admin) {
+        if (product.getStockQuantity() != previousStock) {
+            stockLedger.record(product.getId(), previousStock, product.getStockQuantity(), reason, admin.getId());
+        }
     }
 
     private Stream<Product> activeProducts() {

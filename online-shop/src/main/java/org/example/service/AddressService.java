@@ -19,6 +19,10 @@ public class AddressService {
         return userService.getUser(userId).getAddresses();
     }
 
+    public Address getAddress(String userId, String addressId) {
+        return userService.getUser(userId).getAddress(addressId);
+    }
+
     public Address addAddress(String userId, AddressRequest request) {
         User user = userService.getUser(userId);
         Address address = new Address(idGenerator.next(), request.title(), request.toShippingAddress(),

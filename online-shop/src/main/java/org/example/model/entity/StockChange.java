@@ -2,6 +2,7 @@ package org.example.model.entity;
 
 import java.time.LocalDateTime;
 import org.example.model.enums.StockChangeReason;
+import org.example.model.validation.Validations;
 
 /** An audit record of one change in a product's stock. */
 public class StockChange {
@@ -16,12 +17,12 @@ public class StockChange {
 
     public StockChange(String id, String productId, int previousQuantity, int newQuantity,
                        StockChangeReason reason, String changedBy) {
-        this.id = id;
-        this.productId = productId;
-        this.previousQuantity = previousQuantity;
-        this.newQuantity = newQuantity;
-        this.reason = reason;
-        this.changedBy = changedBy;
+        this.id = Validations.requireNotBlank(id, "Stock change ID");
+        this.productId = Validations.requireNotBlank(productId, "Product ID");
+        this.previousQuantity = Validations.requireNonNegative(previousQuantity, "Previous quantity");
+        this.newQuantity = Validations.requireNonNegative(newQuantity, "New quantity");
+        this.reason = Validations.requirePresent(reason, "Reason");
+        this.changedBy = Validations.requireNotBlank(changedBy, "Changed by");
         this.changedAt = LocalDateTime.now();
     }
 

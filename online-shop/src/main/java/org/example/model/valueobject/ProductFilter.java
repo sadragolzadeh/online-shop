@@ -1,38 +1,21 @@
 package org.example.model.valueobject;
 
 import java.math.BigDecimal;
-import java.util.Optional;
 import org.example.model.entity.Product;
 import org.example.model.exception.ValidationException;
 
-/** Immutable set of optional criteria a customer can apply to the product list. */
-public final class ProductFilter {
+/** Immutable set of criteria for the product list; a {@code null} component means "no restriction". */
+public record ProductFilter(String categoryId, Money minPrice, Money maxPrice, String brand,
+                            Rating minRating, boolean inStockOnly) {
 
-    private final String categoryId;
-    private final Money minPrice;
-    private final Money maxPrice;
-    private final String brand;
-    private final Rating minRating;
-    private final boolean inStockOnly;
-
-    private ProductFilter(Builder builder) {
-        if (builder.minPrice != null && builder.maxPrice != null && builder.minPrice.compareTo(builder.maxPrice) > 0) {
+    public ProductFilter {
+        if (minPrice != null && maxPrice != null && minPrice.compareTo(maxPrice) > 0) {
             throw new ValidationException("Minimum price must not be greater than maximum price.");
         }
-        this.categoryId = builder.categoryId;
-        this.minPrice = builder.minPrice;
-        this.maxPrice = builder.maxPrice;
-        this.brand = builder.brand;
-        this.minRating = builder.minRating;
-        this.inStockOnly = builder.inStockOnly;
     }
 
     public static Builder builder() {
         return new Builder();
-    }
-
-    public Optional<String> getCategoryId() {
-        return Optional.ofNullable(categoryId);
     }
 
     public boolean matches(Product product) {
@@ -40,7 +23,7 @@ public final class ProductFilter {
                 && matchesPrice(product)
                 && matchesBrand(product)
                 && matchesRating(product)
-                && (!inStockOnly || product.getStockQuantity() > 0);
+                && matchesStock(product);
     }
 
     private boolean matchesCategory(Product product) {
@@ -61,8 +44,13 @@ public final class ProductFilter {
         return minRating == null || product.getAverageRating() >= minRating.value();
     }
 
-    /** Fluent builder; validation happens in {@link #build()}. */
+    private boolean matchesStock(Product product) {
+        return !inStockOnly || product.isAvailable();
+    }
+
+    /** Fluent builder that accepts raw, optional values. */
     public static final class Builder {
+
         private String categoryId;
         private Money minPrice;
         private Money maxPrice;
@@ -70,38 +58,45 @@ public final class ProductFilter {
         private Rating minRating;
         private boolean inStockOnly;
 
-        public Builder categoryId(String categoryId) {
-            this.categoryId = categoryId;
+        private Builder() {
+        }
+
+        public Builder categoryId(String newCategoryId) {
+            this.categoryId = trimToNull(newCategoryId);
             return this;
         }
 
-        public Builder minPrice(BigDecimal minPrice) {
-            this.minPrice = minPrice == null ? null : new Money(minPrice);
+        public Builder minPrice(BigDecimal newMinPrice) {
+            this.minPrice = newMinPrice == null ? null : new Money(newMinPrice);
             return this;
         }
 
-        public Builder maxPrice(BigDecimal maxPrice) {
-            this.maxPrice = maxPrice == null ? null : new Money(maxPrice);
+        public Builder maxPrice(BigDecimal newMaxPrice) {
+            this.maxPrice = newMaxPrice == null ? null : new Money(newMaxPrice);
             return this;
         }
 
-        public Builder brand(String brand) {
-            this.brand = brand == null || brand.isBlank() ? null : brand.trim();
+        public Builder brand(String newBrand) {
+            this.brand = trimToNull(newBrand);
             return this;
         }
 
-        public Builder minRating(Integer minRating) {
-            this.minRating = minRating == null ? null : new Rating(minRating);
+        public Builder minRating(Integer newMinRating) {
+            this.minRating = newMinRating == null ? null : new Rating(newMinRating);
             return this;
         }
 
-        public Builder inStockOnly(boolean inStockOnly) {
-            this.inStockOnly = inStockOnly;
+        public Builder inStockOnly(boolean newInStockOnly) {
+            this.inStockOnly = newInStockOnly;
             return this;
         }
 
         public ProductFilter build() {
-            return new ProductFilter(this);
+            return new ProductFilter(categoryId, minPrice, maxPrice, brand, minRating, inStockOnly);
+        }
+
+        private static String trimToNull(String raw) {
+            return raw == null || raw.isBlank() ? null : raw.trim();
         }
     }
 }

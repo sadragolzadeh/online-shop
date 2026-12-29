@@ -13,6 +13,7 @@ import org.example.model.validation.Validations;
 import org.example.model.valueobject.Email;
 import org.example.model.valueobject.PhoneNumber;
 
+/** A registered customer or admin together with the personal address book. */
 public class User {
 
     private final String id;
@@ -32,7 +33,7 @@ public class User {
         this.email = email;
         this.phone = phone;
         this.passwordHash = Validations.requireNotBlank(passwordHash, "Password");
-        this.role = role;
+        this.role = Validations.requirePresent(role, "Role");
         this.active = true;
         this.createdAt = LocalDateTime.now();
     }

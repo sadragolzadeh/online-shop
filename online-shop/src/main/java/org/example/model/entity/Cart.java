@@ -1,6 +1,5 @@
 package org.example.model.entity;
 
-import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -75,6 +74,6 @@ public class Cart {
     }
 
     public List<CartItem> getItems() {
-        return List.copyOf(new ArrayList<>(items.values()));
+        return List.copyOf(items.values());
     }
 }
