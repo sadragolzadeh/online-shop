@@ -31,7 +31,7 @@ public class ReviewService {
     public Review addReview(String userId, String productId, String text) {
         User user = userService.getUser(userId);
         Product product = productService.getProduct(productId);
-        ensurePurchased(userId, productId);
+        ensurePurchased(userId, product.getId());
         Review review = new Review(idGenerator.next(), product.getId(), userId, firstNameOf(user), text);
         reviews.add(review);
         return review;
@@ -41,11 +41,11 @@ public class ReviewService {
     public void rateProduct(String userId, String productId, int score) {
         Rating rating = new Rating(score);
         Product product = productService.getProduct(productId);
-        ensurePurchased(userId, productId);
-        String key = userId + "|" + productId;
+        ensurePurchased(userId, product.getId());
+        String key = userId + "|" + product.getId();
         ProductRating existing = ratings.get(key);
         if (existing == null) {
-            ratings.put(key, new ProductRating(productId, userId, rating));
+            ratings.put(key, new ProductRating(product.getId(), userId, rating));
             product.addRating(rating);
         } else {
             product.replaceRating(existing.getRating(), rating);
@@ -54,9 +54,9 @@ public class ReviewService {
     }
 
     public List<Review> getReviews(String productId) {
-        productService.getProduct(productId);
+        String existingId = productService.getProduct(productId).getId();
         return reviews.stream()
-                .filter(review -> review.getProductId().equals(productId))
+                .filter(review -> review.getProductId().equals(existingId))
                 .sorted(Comparator.comparing(Review::getCreatedAt).reversed())
                 .toList();
     }

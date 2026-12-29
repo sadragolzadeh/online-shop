@@ -1,0 +1,247 @@
+@startuml
+title Service layer
+skinparam classAttributeIconSize 0
+hide empty members
+left to right direction
+
+class AddressService <<Service>> #DCE9F9 {
+  - userService: UserService
+  - idGenerator: IdGenerator
+  + AddressService(UserService)
+  + getAddresses(String): List<Address>
+  + getAddress(String, String): Address
+  + addAddress(String, AddressRequest): Address
+  + updateAddress(String, String, AddressRequest): Address
+  + deleteAddress(String, String): void
+  + setDefaultAddress(String, String): void
+}
+class AuthService <<Service>> #DCE9F9 {
+  {static} - RESET_CODE_VALIDITY_MINUTES: int
+  {static} - RESET_CODE_BOUND: int
+  - userService: UserService
+  - passwordHasher: PasswordHasher
+  - resetTokens: Map<String, PasswordResetToken>
+  - random: SecureRandom
+  - currentUser: User
+  + AuthService(UserService, PasswordHasher)
+  + register(String, String, String, String): User
+  + login(String, String): User
+  + logout(): void
+  + requireCurrentUser(): User
+  + requestPasswordReset(String): String
+  + resetPassword(String, String, String): void
+  - findRegisteredUser(String): User
+}
+class CartService <<Service>> #DCE9F9 {
+  - carts: Map<String, Cart>
+  - productService: ProductService
+  + CartService(ProductService)
+  + getCart(String): Cart
+  + addProduct(String, String, int): Cart
+  + changeQuantity(String, String, int): Cart
+  + removeProduct(String, String): Cart
+  + clear(String): Cart
+}
+class CategoryService <<Service>> #DCE9F9 {
+  - categories: Map<String, Category>
+  - idGenerator: IdGenerator
+  + createCategory(User, String): Category
+  + getActiveCategories(): List<Category>
+  + getActiveCategory(String): Category
+  - categoryNameExists(String): boolean
+}
+class IdGenerator <<Service>> #DCE9F9 {
+  - prefix: String
+  - counter: AtomicLong
+  + IdGenerator(String)
+  + next(): String
+}
+class InventoryService <<Service>> #DCE9F9 {
+  {static} - SYSTEM_ACTOR: String
+  - productService: ProductService
+  - stockLedger: StockLedger
+  + InventoryService(ProductService, StockLedger)
+  + getInventory(User): List<Product>
+  + adjustStock(User, String, int): StockChange
+  + recordSale(String, int): StockChange
+  + getHistory(User, String): List<StockChange>
+  - applyChange(Product, int, StockChangeReason, String): StockChange
+}
+class OrderService <<Service>> #DCE9F9 {
+  - orders: Map<String, Order>
+  - idGenerator: IdGenerator
+  - cartService: CartService
+  - userService: UserService
+  - productService: ProductService
+  - inventoryService: InventoryService
+  + OrderService(CartService, UserService, ProductService, InventoryService)
+  + startCheckout(String): Cart
+  + placeOrder(String, String): Order
+  + getOrdersOfUser(String): List<Order>
+  + getOrderOfUser(String, String): Order
+  + cancelOrder(String, String): Order
+  + hasUserPurchased(String, String): boolean
+  + getAllOrders(User, OrderStatus): List<Order>
+  + getOrderForAdmin(User, String): Order
+  + advanceOrder(User, String): Order
+  + ensureOrderItemsPurchasable(Order): void
+  + completePayment(Order): void
+  - findOrder(String): Order
+  {static} - toOrderItem(CartItem): OrderItem
+}
+interface PasswordHasher <<Service>> #DCE9F9 {
+  + hash(String): String
+  + matches(String, String): boolean
+}
+class PaymentService <<Service>> #DCE9F9 {
+  {static} - CARD_NUMBER_FORMAT: String
+  - orderService: OrderService
+  - paymentGateway: PaymentGateway
+  - payments: List<Payment>
+  - acceptedTransactionRefs: Set<String>
+  - idGenerator: IdGenerator
+  + PaymentService(OrderService, PaymentGateway)
+  + payOrder(String, String, String): Payment
+  + getPaymentsOfOrder(String, String): List<Payment>
+  - verifyAndApply(Order, Payment, GatewayResult): void
+  {static} - validateCardNumber(String): void
+}
+class Pbkdf2PasswordHasher <<Service>> #DCE9F9 {
+  {static} - ALGORITHM: String
+  {static} - ITERATIONS: int
+  {static} - KEY_LENGTH_BITS: int
+  {static} - SALT_LENGTH_BYTES: int
+  - random: SecureRandom
+  + hash(String): String
+  + matches(String, String): boolean
+  - derive(String, byte[]): byte[]
+}
+class ProductService <<Service>> #DCE9F9 {
+  {static} - MAX_SEARCH_LENGTH: int
+  - products: Map<String, Product>
+  - idGenerator: IdGenerator
+  - categoryService: CategoryService
+  - stockLedger: StockLedger
+  + ProductService(CategoryService, StockLedger)
+  + createProduct(User, ProductRequest): Product
+  + updateProduct(User, String, ProductRequest): Product
+  + deactivateProduct(User, String): Product
+  + activateProduct(User, String): Product
+  + getAllProducts(User): List<Product>
+  + getProduct(String): Product
+  + getActiveProducts(): List<Product>
+  + getProductsByCategory(String): List<Product>
+  + searchProducts(String): List<Product>
+  + filterProducts(ProductFilter): List<Product>
+  + sortProducts(List<Product>, ProductSortOption): List<Product>
+  - recordStockChange(Product, int, StockChangeReason, User): void
+  - activeProducts(): Stream<Product>
+}
+class ReviewService <<Service>> #DCE9F9 {
+  - productService: ProductService
+  - orderService: OrderService
+  - userService: UserService
+  - reviews: List<Review>
+  - ratings: Map<String, ProductRating>
+  - idGenerator: IdGenerator
+  + ReviewService(ProductService, OrderService, UserService)
+  + addReview(String, String, String): Review
+  + rateProduct(String, String, int): void
+  + getReviews(String): List<Review>
+  - ensurePurchased(String, String): void
+  {static} - firstNameOf(User): String
+}
+class SampleDataLoader <<Service>> #DCE9F9 {
+  {static} + ADMIN_EMAIL: String
+  {static} + ADMIN_PASSWORD: String
+  {static} + CUSTOMER_EMAIL: String
+  {static} + CUSTOMER_PASSWORD: String
+  - userService: UserService
+  - passwordHasher: PasswordHasher
+  - categoryService: CategoryService
+  - productService: ProductService
+  + SampleDataLoader(UserService, PasswordHasher, CategoryService, ProductService)
+  + load(): void
+  - addProduct(User, String, String, long, int, Category, String): void
+}
+class StockLedger <<Service>> #DCE9F9 {
+  - changes: List<StockChange>
+  - idGenerator: IdGenerator
+  + record(String, int, int, StockChangeReason, String): StockChange
+  + getChangesOf(String): List<StockChange>
+}
+class UserService <<Service>> #DCE9F9 {
+  - users: Map<String, User>
+  - idGenerator: IdGenerator
+  + createUser(String, String, String, String, UserRole): User
+  + getUser(String): User
+  + findByIdentifier(String): Optional<User>
+  + updateProfile(String, String, String, String): User
+  + changePasswordHash(String, String): void
+  - ensureContactIsUnique(Email, PhoneNumber, String): void
+  {static} - parseEmail(String): Email
+  {static} - parsePhone(String): PhoneNumber
+}
+class AddressRequest <<DTO>> #DFF3E3 {
+  - title: String
+  - recipientName: String
+  - phone: String
+  - country: String
+  - city: String
+  - street: String
+  - postalCode: String
+  - makeDefault: boolean
+  + toShippingAddress(): ShippingAddress
+  + AddressRequest(String, String, String, String, String, String, String, boolean)
+}
+class ProductRequest <<DTO>> #DFF3E3 {
+  - name: String
+  - description: String
+  - price: BigDecimal
+  - stockQuantity: int
+  - categoryId: String
+  - brand: String
+  - imageUrls: List<String>
+  + ProductRequest(String, String, BigDecimal, int, String, String, List<String>)
+}
+class GatewayResult <<Port / Adapter>> #FBEFD0 {
+  - approved: boolean
+  - transactionRef: String
+  - paidAmount: Money
+  - message: String
+  + GatewayResult(boolean, String, Money, String)
+}
+interface PaymentGateway <<Port / Adapter>> #FBEFD0 {
+  + charge(String, Money, String): GatewayResult
+}
+class SimulatedPaymentGateway <<Port / Adapter>> #FBEFD0 {
+  + charge(String, Money, String): GatewayResult
+}
+
+AddressService --> "1" UserService
+AuthService --> "1" UserService
+AuthService --> "1" PasswordHasher
+CartService --> "1" ProductService
+InventoryService --> "1" ProductService
+InventoryService --> "1" StockLedger
+OrderService --> "1" CartService
+OrderService --> "1" UserService
+OrderService --> "1" ProductService
+OrderService --> "1" InventoryService
+PaymentService --> "1" OrderService
+PaymentService --> "1" PaymentGateway
+Pbkdf2PasswordHasher ..|> PasswordHasher
+ProductService --> "1" CategoryService
+ProductService --> "1" StockLedger
+ReviewService --> "1" ProductService
+ReviewService --> "1" OrderService
+ReviewService --> "1" UserService
+SampleDataLoader --> "1" UserService
+SampleDataLoader --> "1" PasswordHasher
+SampleDataLoader --> "1" CategoryService
+SampleDataLoader --> "1" ProductService
+SimulatedPaymentGateway ..|> PaymentGateway
+AddressService ..> AddressRequest
+ProductService ..> ProductRequest
+PaymentGateway ..> GatewayResult : returns
+@enduml

@@ -14,13 +14,14 @@ public class Address {
     public Address(String id, String title, ShippingAddress details, boolean defaultAddress) {
         this.id = Validations.requireNotBlank(id, "Address ID");
         this.title = Validations.requireNotBlank(title, "Address title");
-        this.details = details;
+        this.details = Validations.requirePresent(details, "Address details");
         this.defaultAddress = defaultAddress;
     }
 
     public void update(String newTitle, ShippingAddress newDetails) {
-        this.title = Validations.requireNotBlank(newTitle, "Address title");
-        this.details = newDetails;
+        String validTitle = Validations.requireNotBlank(newTitle, "Address title");
+        this.details = Validations.requirePresent(newDetails, "Address details");
+        this.title = validTitle;
     }
 
     public void markAsDefault() {

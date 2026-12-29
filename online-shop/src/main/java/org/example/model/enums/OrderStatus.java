@@ -1,5 +1,8 @@
 package org.example.model.enums;
 
+import java.util.Optional;
+
+/** Life cycle of an order. */
 public enum OrderStatus {
     AWAITING_PAYMENT("Awaiting payment", false),
     PAID("Paid", true),
@@ -23,5 +26,15 @@ public enum OrderStatus {
     /** True when the order has been paid for (regardless of later fulfilment steps). */
     public boolean isPaidState() {
         return paidState;
+    }
+
+    /** The status that follows this one after payment; empty when there is no further step. */
+    public Optional<OrderStatus> nextFulfilmentStep() {
+        return switch (this) {
+            case PAID -> Optional.of(PROCESSING);
+            case PROCESSING -> Optional.of(SHIPPED);
+            case SHIPPED -> Optional.of(DELIVERED);
+            case AWAITING_PAYMENT, DELIVERED, CANCELLED -> Optional.empty();
+        };
     }
 }

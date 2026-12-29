@@ -1,6 +1,8 @@
 package org.example.cli;
 
 import java.math.BigDecimal;
+import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.function.Function;
 import org.example.model.entity.Product;
@@ -13,7 +15,7 @@ import org.example.service.CategoryService;
 import org.example.service.ProductService;
 import org.example.service.ReviewService;
 
-/** Browsing the catalog (open to guests) plus review/rating/add-to-cart for logged-in customers. */
+/** Browsing the catalog (open to everyone) plus cart, review and rating actions for customers. */
 public class CatalogMenu extends Menu {
 
     private static final String NO_PRODUCTS = "No products found.";
@@ -39,17 +41,30 @@ public class CatalogMenu extends Menu {
 
     @Override
     public void open() {
-        loop("Shop", List.of(
+        List<MenuItem> items = new ArrayList<>(browsingItems());
+        boolean customer = authService.getCurrentUser().filter(user -> !user.isAdmin()).isPresent();
+        if (customer) {
+            items.addAll(customerItems());
+        }
+        loop("Shop", items);
+    }
+
+    private List<MenuItem> browsingItems() {
+        return List.of(
                 new MenuItem("List products", this::listProducts),
                 new MenuItem("Categories", this::listCategories),
                 new MenuItem("Products of a category", this::listProductsOfCategory),
                 new MenuItem("Product details", this::showProductDetails),
                 new MenuItem("Search products", this::search),
                 new MenuItem("Filter products", this::filter),
-                new MenuItem("Sort products", this::sort),
+                new MenuItem("Sort products", this::sort));
+    }
+
+    private List<MenuItem> customerItems() {
+        return List.of(
                 new MenuItem("Add product to cart", this::addToCart),
                 new MenuItem("Write a product review", this::addReview),
-                new MenuItem("Rate a product", this::rateProduct)));
+                new MenuItem("Rate a product", this::rateProduct));
     }
 
     private void listProducts() {
@@ -63,7 +78,8 @@ public class CatalogMenu extends Menu {
     private void listProductsOfCategory() {
         listCategories();
         String categoryId = io.readLine("Category ID");
-        printer.printProducts(productService.getProductsByCategory(categoryId), "There are no products in this category.");
+        printer.printProducts(productService.getProductsByCategory(categoryId),
+                "There are no products in this category.");
     }
 
     private void showProductDetails() {
@@ -90,9 +106,7 @@ public class CatalogMenu extends Menu {
 
     private void sort() {
         ProductSortOption[] options = ProductSortOption.values();
-        for (int i = 0; i < options.length; i++) {
-            io.println((i + 1) + ". " + options[i].getLabel());
-        }
+        io.printNumbered(Arrays.stream(options).map(ProductSortOption::getLabel).toList());
         int choice = io.readInt("Sort option number");
         if (choice < 1 || choice > options.length) {
             throw new ValidationException("Only the displayed options can be chosen.");

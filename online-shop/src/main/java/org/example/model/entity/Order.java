@@ -11,6 +11,7 @@ import org.example.model.valueobject.Money;
 import org.example.model.valueobject.OrderItem;
 import org.example.model.valueobject.ShippingAddress;
 
+/** A placed order. Items, address and total are snapshots; only the status changes afterwards. */
 public class Order {
 
     private final String id;
@@ -28,7 +29,7 @@ public class Order {
         this.id = Validations.requireNotBlank(id, "Order ID");
         this.userId = Validations.requireNotBlank(userId, "User ID");
         this.items = List.copyOf(items);
-        this.shippingAddress = shippingAddress;
+        this.shippingAddress = Validations.requirePresent(shippingAddress, "Shipping address");
         this.totalAmount = this.items.stream().map(OrderItem::totalPrice).reduce(Money.ZERO, Money::add);
         this.status = OrderStatus.AWAITING_PAYMENT;
         this.createdAt = LocalDateTime.now();
@@ -60,6 +61,21 @@ public class Order {
     public void markAsPaid() {
         ensurePayable();
         status = OrderStatus.PAID;
+    }
+
+    /** Moves a paid order one fulfilment step forward: paid, processing, shipped, delivered. */
+    public void advanceFulfilment() {
+        status = status.nextFulfilmentStep().orElseThrow(() -> new BusinessRuleException(
+                "An order in status '" + status.getLabel() + "' has no next fulfilment step."));
+    }
+
+    /** Only an order that has not been paid yet can be cancelled. */
+    public void cancel() {
+        if (status != OrderStatus.AWAITING_PAYMENT) {
+            throw new BusinessRuleException(
+                    "An order in status '" + status.getLabel() + "' cannot be cancelled.");
+        }
+        status = OrderStatus.CANCELLED;
     }
 
     public String getId() {

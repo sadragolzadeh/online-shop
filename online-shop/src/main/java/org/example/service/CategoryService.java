@@ -7,7 +7,9 @@ import org.example.model.entity.Category;
 import org.example.model.entity.User;
 import org.example.model.exception.NotFoundException;
 import org.example.model.exception.ValidationException;
+import org.example.model.validation.Validations;
 
+/** Owns the categories and guarantees that category names are unique. */
 public class CategoryService {
 
     private final Map<String, Category> categories = new LinkedHashMap<>();
@@ -15,7 +17,11 @@ public class CategoryService {
 
     public Category createCategory(User admin, String name) {
         admin.ensureAdmin();
-        Category category = new Category(idGenerator.next(), name);
+        String normalizedName = Validations.requireNotBlank(name, "Category name");
+        if (categoryNameExists(normalizedName)) {
+            throw new ValidationException("A category with this name already exists.");
+        }
+        Category category = new Category(idGenerator.next(), normalizedName);
         categories.put(category.getId(), category);
         return category;
     }
@@ -26,13 +32,16 @@ public class CategoryService {
 
     /** Returns an existing, active category or fails with a descriptive error. */
     public Category getActiveCategory(String categoryId) {
-        if (categoryId == null || categoryId.isBlank()) {
-            throw new ValidationException("A category must be specified.");
-        }
-        Category category = categories.get(categoryId.trim());
+        String validId = Validations.requireNotBlank(categoryId, "Category ID");
+        Category category = categories.get(validId);
         if (category == null || !category.isActive()) {
             throw new NotFoundException("The requested category does not exist.");
         }
         return category;
+    }
+
+    /** Inactive categories keep their names reserved. */
+    private boolean categoryNameExists(String name) {
+        return categories.values().stream().anyMatch(category -> category.getName().equalsIgnoreCase(name));
     }
 }

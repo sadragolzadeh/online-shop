@@ -37,6 +37,7 @@ public class OrderMenu extends Menu {
         loop("Orders", List.of(
                 new MenuItem("Start checkout (place an order)", this::checkout),
                 new MenuItem("Pay an order", this::payExistingOrder),
+                new MenuItem("Cancel an unpaid order", this::cancelOrder),
                 new MenuItem("My orders", this::listOrders),
                 new MenuItem("Order details", this::showOrderDetails)));
     }
@@ -70,7 +71,8 @@ public class OrderMenu extends Menu {
 
     private String chooseAddressId(List<Address> addresses) {
         Optional<Address> defaultAddress = addresses.stream().filter(Address::isDefaultAddress).findFirst();
-        String input = io.readLine("Shipping address ID" + defaultAddress.map(a -> " (Enter = " + a.getId() + ")").orElse(""));
+        String hint = defaultAddress.map(address -> " (Enter = " + address.getId() + ")").orElse("");
+        String input = io.readLine("Shipping address ID" + hint);
         if (input.isEmpty() && defaultAddress.isPresent()) {
             return defaultAddress.get().getId();
         }
@@ -83,6 +85,7 @@ public class OrderMenu extends Menu {
 
     private void pay(String orderId) {
         Order order = orderService.getOrderOfUser(userId(), orderId);
+        order.ensurePayable();
         io.println("Amount to pay: " + order.getTotalAmount());
         io.println("(Gateway simulator: cards ending in 0 are declined)");
         String cardNumber = io.readLine("16-digit card number");
@@ -94,6 +97,15 @@ public class OrderMenu extends Menu {
         }
         io.printError("Payment failed: " + payment.getFailureReason().orElse("Unknown"));
         io.println("The order has not been paid yet; you can try again with the 'Pay an order' option.");
+    }
+
+    private void cancelOrder() {
+        String userId = userId();
+        Order order = orderService.getOrderOfUser(userId, io.readLine("Order ID"));
+        if (io.confirm("Cancel order " + order.getId() + "?")) {
+            orderService.cancelOrder(userId, order.getId());
+            io.printSuccess("Order " + order.getId() + " was cancelled.");
+        }
     }
 
     private void listOrders() {

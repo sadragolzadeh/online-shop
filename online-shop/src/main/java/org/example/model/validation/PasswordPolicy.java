@@ -1,4 +1,4 @@
-package org.example.model.valueobject;
+package org.example.model.validation;
 
 import org.example.model.exception.ValidationException;
 
